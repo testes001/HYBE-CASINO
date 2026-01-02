@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -29,10 +29,34 @@ export function GameHistory({ sessions, onVerify }: GameHistoryProps) {
     return parseFloat(amount).toFixed(8);
   };
 
+  // ⚡ Bolt: Memoize filtered sessions to prevent re-calculation on every render.
+  // This is especially important as the number of sessions grows.
+  // We also pre-parse the `game_data` JSON here to avoid doing it inside the render loop.
+  const filteredSessions = useMemo(() => {
+    return sessions
+      .filter(session => {
+        const isWin = session.status === GameSessionStatus.WON;
+        const matchesFilter = filter === 'all' || (filter === 'wins' ? isWin : !isWin);
+        const matchesSearch =
+          searchTerm === '' ||
+          session.outcome?.toString().includes(searchTerm) ||
+          session.bet_amount.includes(searchTerm) ||
+          session.nonce.toString().includes(searchTerm);
+
+        return matchesFilter && matchesSearch;
+      })
+      .map(session => ({
+        ...session,
+        // Pre-parse game_data for use in the component
+        gameData: session.game_data ? JSON.parse(session.game_data) : {},
+      }));
+  }, [sessions, filter, searchTerm]);
+
   const exportToCSV = () => {
     const headers = ['Timestamp', 'Bet Amount', 'Outcome', 'Target', 'Win Amount', 'Status', 'Nonce'];
     const rows = filteredSessions.map(session => {
-      const gameData = session.game_data ? JSON.parse(session.game_data) : {};
+      // gameData is already parsed from the useMemo hook
+      const { gameData } = session;
       return [
         formatTimestamp(session.create_time),
         formatAmount(session.bet_amount),
@@ -44,10 +68,7 @@ export function GameHistory({ sessions, onVerify }: GameHistoryProps) {
       ];
     });
 
-    const csvContent = [
-      headers.join(','),
-      ...rows.map(row => row.join(','))
-    ].join('\n');
+    const csvContent = [headers.join(','), ...rows.map(row => row.join(','))].join('\n');
 
     const blob = new Blob([csvContent], { type: 'text/csv' });
     const url = URL.createObjectURL(blob);
@@ -57,18 +78,6 @@ export function GameHistory({ sessions, onVerify }: GameHistoryProps) {
     a.click();
     URL.revokeObjectURL(url);
   };
-
-  // Filter sessions
-  const filteredSessions = sessions.filter(session => {
-    const isWin = session.status === GameSessionStatus.WON;
-    const matchesFilter = filter === 'all' || (filter === 'wins' ? isWin : !isWin);
-    const matchesSearch = searchTerm === '' ||
-      session.outcome?.toString().includes(searchTerm) ||
-      session.bet_amount.includes(searchTerm) ||
-      session.nonce.toString().includes(searchTerm);
-
-    return matchesFilter && matchesSearch;
-  });
 
   return (
     <Card className="relative p-6 overflow-hidden backdrop-blur-sm bg-card/95 border-2">
@@ -165,7 +174,8 @@ export function GameHistory({ sessions, onVerify }: GameHistoryProps) {
             <motion.div className="space-y-3">
               {filteredSessions.map((session, index) => {
                 const isWin = session.status === GameSessionStatus.WON;
-                const gameData = session.game_data ? JSON.parse(session.game_data) : {};
+                // Use the pre-parsed gameData from the useMemo hook
+                const { gameData } = session;
 
                 return (
                   <motion.div
