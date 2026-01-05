@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -41,9 +41,10 @@ export function DiceGame({
   const haptic = useHaptic();
   const prefersReducedMotion = useReducedMotion();
 
-  const multiplier = calculateMultiplier(target);
+  // Memoize expensive calculations
+  const multiplier = useMemo(() => calculateMultiplier(target), [target]);
   const winChance = target;
-  const potentialWin = parseFloat(betAmount) * multiplier;
+  const potentialWin = useMemo(() => parseFloat(betAmount) * multiplier, [betAmount, multiplier]);
 
   // Trigger particle effect when result changes
   useEffect(() => {
@@ -82,9 +83,9 @@ export function DiceGame({
 
     window.addEventListener('keydown', handleKeyPress);
     return () => window.removeEventListener('keydown', handleKeyPress);
-  }, [isPlaying, betAmount, target]);
+  }, [isPlaying, betAmount, target, handlePlaceBet]);
 
-  const handlePlaceBet = () => {
+  const handlePlaceBet = useCallback(() => {
     if (parseFloat(betAmount) <= 0) {
       alert('Please enter a valid bet amount');
       return;
@@ -98,7 +99,7 @@ export function DiceGame({
     sound.playSpin();
     haptic.light();
     onPlaceBet(betAmount, target);
-  };
+  }, [betAmount, currentBalance, onPlaceBet, sound, haptic, target]);
 
   return (
     <div className="space-y-6">
