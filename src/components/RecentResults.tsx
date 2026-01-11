@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { TrendingUp, TrendingDown } from 'lucide-react';
 import { Card } from '@/components/ui/card';
@@ -15,10 +16,17 @@ interface RecentResultsProps {
 }
 
 export function RecentResults({ results, maxDisplay = 10 }: RecentResultsProps) {
-  const displayResults = results.slice(0, maxDisplay);
-  const wins = results.filter(r => r.won).length;
-  const losses = results.length - wins;
-  const winRate = results.length > 0 ? (wins / results.length) * 100 : 0;
+  // By memoizing these calculations, we prevent expensive processing on every render.
+  // The stats are only recalculated when the `results` prop array changes.
+  const { wins, losses, winRate } = useMemo(() => {
+    const wins = results.filter(r => r.won).length;
+    const losses = results.length - wins;
+    const winRate = results.length > 0 ? (wins / results.length) * 100 : 0;
+    return { wins, losses, winRate };
+  }, [results]);
+
+  // Memoize the sliced results to avoid re-slicing on every render.
+  const displayResults = useMemo(() => results.slice(0, maxDisplay), [results, maxDisplay]);
 
   return (
     <Card className="p-4 space-y-3">
