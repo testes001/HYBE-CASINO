@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { TrendingUp, TrendingDown } from 'lucide-react';
 import { Card } from '@/components/ui/card';
@@ -15,10 +16,19 @@ interface RecentResultsProps {
 }
 
 export function RecentResults({ results, maxDisplay = 10 }: RecentResultsProps) {
-  const displayResults = results.slice(0, maxDisplay);
-  const wins = results.filter(r => r.won).length;
-  const losses = results.length - wins;
-  const winRate = results.length > 0 ? (wins / results.length) * 100 : 0;
+  // Memoize the sliced results to prevent re-slicing on every render,
+  // which could be costly if the results array grows very large.
+  const displayResults = useMemo(() => results.slice(0, maxDisplay), [results, maxDisplay]);
+
+  // Memoize the calculation of game statistics. This prevents a full-array iteration
+  // and recalculation if the component re-renders for other reasons but the `results` prop has not changed.
+  // This is a preventative optimization for a high-frequency component.
+  const stats = useMemo(() => {
+    const wins = results.filter(r => r.won).length;
+    const losses = results.length - wins;
+    const winRate = results.length > 0 ? (wins / results.length) * 100 : 0;
+    return { wins, losses, winRate };
+  }, [results]);
 
   return (
     <Card className="p-4 space-y-3">
@@ -27,14 +37,14 @@ export function RecentResults({ results, maxDisplay = 10 }: RecentResultsProps) 
         <div className="flex items-center gap-3 text-xs">
           <div className="flex items-center gap-1 text-green-500">
             <TrendingUp className="w-3 h-3" />
-            <span>{wins}W</span>
+            <span>{stats.wins}W</span>
           </div>
           <div className="flex items-center gap-1 text-red-500">
             <TrendingDown className="w-3 h-3" />
-            <span>{losses}L</span>
+            <span>{stats.losses}L</span>
           </div>
           <div className="text-muted-foreground">
-            {winRate.toFixed(0)}%
+            {stats.winRate.toFixed(0)}%
           </div>
         </div>
       </div>
