@@ -1,0 +1,17 @@
+
+> basic_template@ dev /app
+> vite --port 3000
+
+`optimizeDeps.rollupOptions` / `ssr.optimizeDeps.rollupOptions` is deprecated. Use `optimizeDeps.rolldownOptions` instead. Note that this option may be set by a plugin. Set VITE_DEPRECATION_TRACE=1 to see where it is called.
+[vite:react-babel] We recommend switching to `@vitejs/plugin-react-oxc` for improved performance. More information at https://vite.dev/rolldown
+
+  ROLLDOWN-VITE v7.2.11  ready in 1451 ms
+
+  ➜  Local:   http://localhost:3000/
+  ➜  Network: http://192.168.0.2:3000/
+[33mWarning: Invalid input options (1 issue found)
+- For the "jsx". Invalid key: Expected never but received "jsx". [0m
+[33mWarning: Invalid input options (1 issue found)
+- For the "jsx". Invalid key: Expected never but received "jsx". [0m
+7:25:48 AM [vite] (client) hmr update /src/styles.css, /src/routes/admin.tsx, /src/routes/__root.tsx, /src/routes/index.tsx
+7:25:54 AM [vite] (client) hmr update /src/styles.css
