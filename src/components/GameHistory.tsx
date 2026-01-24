@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -58,17 +58,20 @@ export function GameHistory({ sessions, onVerify }: GameHistoryProps) {
     URL.revokeObjectURL(url);
   };
 
-  // Filter sessions
-  const filteredSessions = sessions.filter(session => {
-    const isWin = session.status === GameSessionStatus.WON;
-    const matchesFilter = filter === 'all' || (filter === 'wins' ? isWin : !isWin);
-    const matchesSearch = searchTerm === '' ||
-      session.outcome?.toString().includes(searchTerm) ||
-      session.bet_amount.includes(searchTerm) ||
-      session.nonce.toString().includes(searchTerm);
+  // Memoized filtering for performance
+  // This avoids re-calculating the list on every render, which is crucial for long histories.
+  const filteredSessions = useMemo(() => {
+    return sessions.filter(session => {
+      const isWin = session.status === GameSessionStatus.WON;
+      const matchesFilter = filter === 'all' || (filter === 'wins' ? isWin : !isWin);
+      const matchesSearch = searchTerm === '' ||
+        session.outcome?.toString().includes(searchTerm) ||
+        session.bet_amount.includes(searchTerm) ||
+        session.nonce.toString().includes(searchTerm);
 
-    return matchesFilter && matchesSearch;
-  });
+      return matchesFilter && matchesSearch;
+    });
+  }, [sessions, filter, searchTerm]);
 
   return (
     <Card className="relative p-6 overflow-hidden backdrop-blur-sm bg-card/95 border-2">
