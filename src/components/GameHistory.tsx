@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -29,7 +29,7 @@ export function GameHistory({ sessions, onVerify }: GameHistoryProps) {
     return parseFloat(amount).toFixed(8);
   };
 
-  const exportToCSV = () => {
+  const exportToCSV = useCallback(() => {
     const headers = ['Timestamp', 'Bet Amount', 'Outcome', 'Target', 'Win Amount', 'Status', 'Nonce'];
     const rows = filteredSessions.map(session => {
       const gameData = session.game_data ? JSON.parse(session.game_data) : {};
@@ -56,19 +56,21 @@ export function GameHistory({ sessions, onVerify }: GameHistoryProps) {
     a.download = `game-history-${Date.now()}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-  };
+  }, [filteredSessions]);
 
   // Filter sessions
-  const filteredSessions = sessions.filter(session => {
-    const isWin = session.status === GameSessionStatus.WON;
-    const matchesFilter = filter === 'all' || (filter === 'wins' ? isWin : !isWin);
-    const matchesSearch = searchTerm === '' ||
-      session.outcome?.toString().includes(searchTerm) ||
-      session.bet_amount.includes(searchTerm) ||
-      session.nonce.toString().includes(searchTerm);
+  const filteredSessions = useMemo(() => {
+    return sessions.filter(session => {
+      const isWin = session.status === GameSessionStatus.WON;
+      const matchesFilter = filter === 'all' || (filter === 'wins' ? isWin : !isWin);
+      const matchesSearch = searchTerm === '' ||
+        session.outcome?.toString().includes(searchTerm) ||
+        session.bet_amount.includes(searchTerm) ||
+        session.nonce.toString().includes(searchTerm);
 
-    return matchesFilter && matchesSearch;
-  });
+      return matchesFilter && matchesSearch;
+    });
+  }, [sessions, filter, searchTerm]);
 
   return (
     <Card className="relative p-6 overflow-hidden backdrop-blur-sm bg-card/95 border-2">
