@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, memo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -24,13 +24,17 @@ interface DiceGameProps {
   lastWon?: boolean | null;
 }
 
-export function DiceGame({
+/**
+ * DiceGame component optimized with React.memo to prevent unnecessary
+ * re-renders during high-frequency parent updates (e.g. auto-betting).
+ */
+export const DiceGame = memo(({
   onPlaceBet,
   isPlaying,
   currentBalance,
   lastOutcome,
   lastWon,
-}: DiceGameProps) {
+}: DiceGameProps) => {
   const [betAmount, setBetAmount] = useState('0.001');
   const [target, setTarget] = useState(50);
   const [particleTrigger, setParticleTrigger] = useState(0);
@@ -383,4 +387,4 @@ export function DiceGame({
       </Card>
     </div>
   );
-}
+});
