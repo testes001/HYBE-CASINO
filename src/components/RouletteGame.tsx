@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, memo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -146,13 +146,17 @@ function RouletteWheel({
 
 type BetType = 'red' | 'black' | 'green' | 'even' | 'odd' | 'low' | 'high';
 
-export function RouletteGame({
+/**
+ * RouletteGame component optimized with React.memo to prevent unnecessary
+ * re-renders when parent state changes but its props remain the same.
+ */
+export const RouletteGame = memo(({
   onPlaceBet,
   isPlaying,
   currentBalance,
   lastOutcome,
   lastWon,
-}: RouletteGameProps) {
+}: RouletteGameProps) => {
   const [betAmount, setBetAmount] = useState('0.001');
   const [betType, setBetType] = useState<BetType>('red');
   const [particleTrigger, setParticleTrigger] = useState(0);
@@ -441,4 +445,4 @@ export function RouletteGame({
       </Card>
     </div>
   );
-}
+});

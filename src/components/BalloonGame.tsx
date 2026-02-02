@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, memo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -109,13 +109,17 @@ function Balloon({
   );
 }
 
-export function BalloonGame({
+/**
+ * BalloonGame component optimized with React.memo to prevent unnecessary
+ * re-renders when parent state changes but its props remain the same.
+ */
+export const BalloonGame = memo(({
   onPlaceBet,
   isPlaying,
   currentBalance,
   lastOutcome,
   lastWon,
-}: BalloonGameProps) {
+}: BalloonGameProps) => {
   const [betAmount, setBetAmount] = useState('0.001');
   const [riskLevel, setRiskLevel] = useState(50);
   const [particleTrigger, setParticleTrigger] = useState(0);
@@ -402,4 +406,4 @@ export function BalloonGame({
       </Card>
     </div>
   );
-}
+});

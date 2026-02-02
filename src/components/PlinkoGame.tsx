@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, memo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -174,13 +174,17 @@ function PlinkoBoard({
   );
 }
 
-export function PlinkoGame({
+/**
+ * PlinkoGame component optimized with React.memo to prevent unnecessary
+ * re-renders during high-frequency parent updates (e.g. auto-betting).
+ */
+export const PlinkoGame = memo(({
   onPlaceBet,
   isPlaying,
   currentBalance,
   lastOutcome,
   lastWon,
-}: PlinkoGameProps) {
+}: PlinkoGameProps) => {
   const [betAmount, setBetAmount] = useState('0.001');
   const [particleTrigger, setParticleTrigger] = useState(0);
   const [showResult, setShowResult] = useState(false);
@@ -416,4 +420,4 @@ export function PlinkoGame({
       </Card>
     </div>
   );
-}
+});
