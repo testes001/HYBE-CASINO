@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { TrendingUp, TrendingDown, Target, Trophy, BarChart3 } from 'lucide-react';
@@ -10,40 +11,78 @@ interface GameStatsProps {
 }
 
 export function GameStats({ sessions, currency }: GameStatsProps) {
-  // Calculate statistics
-  const totalBets = sessions.length;
-  const wins = sessions.filter(s => s.status === GameSessionStatus.WON).length;
-  const losses = sessions.filter(s => s.status === GameSessionStatus.LOST).length;
-  const winRate = totalBets > 0 ? (wins / totalBets) * 100 : 0;
+  // Memoize statistics calculation to prevent redundant computations on every render.
+  // We consolidate multiple array traversals into a single pass for O(n) efficiency.
+  const {
+    totalBets,
+    wins,
+    losses,
+    winRate,
+    totalWagered,
+    totalWon,
+    profitLoss,
+    isProfitable,
+    biggestWin,
+    currentStreak,
+    streakType,
+  } = useMemo(() => {
+    const totalBets = sessions.length;
+    let winsCount = 0;
+    let wageredTotal = 0;
+    let wonTotal = 0;
+    let maxWin = 0;
 
-  // Calculate profit/loss
-  const totalWagered = sessions.reduce((sum, s) => sum + parseFloat(s.bet_amount || '0'), 0);
-  const totalWon = sessions.reduce((sum, s) => sum + parseFloat(s.win_amount || '0'), 0);
-  const profitLoss = totalWon - totalWagered;
-  const isProfitable = profitLoss > 0;
-
-  // Biggest win
-  const biggestWin = sessions.length > 0
-    ? Math.max(...sessions.map(s => parseFloat(s.win_amount || '0')))
-    : 0;
-
-  // Current streak
-  let currentStreak = 0;
-  let streakType: 'win' | 'loss' | null = null;
-  for (let i = 0; i < sessions.length; i++) {
-    const isWin = sessions[i].status === GameSessionStatus.WON;
-    if (i === 0) {
-      currentStreak = 1;
-      streakType = isWin ? 'win' : 'loss';
-    } else {
-      const prevIsWin = sessions[i - 1].status === GameSessionStatus.WON;
-      if (isWin === prevIsWin) {
-        currentStreak++;
-      } else {
-        break;
+    for (const s of sessions) {
+      if (s.status === GameSessionStatus.WON) {
+        winsCount++;
+      }
+      const bet = parseFloat(s.bet_amount || '0');
+      const win = parseFloat(s.win_amount || '0');
+      wageredTotal += bet;
+      wonTotal += win;
+      if (win > maxWin) {
+        maxWin = win;
       }
     }
-  }
+
+    const lossesCount = totalBets - winsCount;
+    const winRateVal = totalBets > 0 ? (winsCount / totalBets) * 100 : 0;
+    const profitLossVal = wonTotal - wageredTotal;
+    const isProfitableVal = profitLossVal > 0;
+
+    // Current streak (requires looking at sessions in order, usually most recent is first)
+    let streak = 0;
+    let type: 'win' | 'loss' | null = null;
+
+    for (let i = 0; i < sessions.length; i++) {
+      const isWin = sessions[i].status === GameSessionStatus.WON;
+      if (i === 0) {
+        streak = 1;
+        type = isWin ? 'win' : 'loss';
+      } else {
+        const prevIsWin = sessions[i - 1].status === GameSessionStatus.WON;
+        if (isWin === prevIsWin) {
+          streak++;
+        } else {
+          break;
+        }
+      }
+    }
+
+    return {
+      totalBets,
+      wins: winsCount,
+      losses: lossesCount,
+      winRate: winRateVal,
+      totalWagered: wageredTotal,
+      totalWon: wonTotal,
+      profitLoss: profitLossVal,
+      isProfitable: isProfitableVal,
+      biggestWin: maxWin,
+      currentStreak: streak,
+      streakType: type,
+    };
+  }, [sessions]);
 
   return (
     <Card className="p-6">
