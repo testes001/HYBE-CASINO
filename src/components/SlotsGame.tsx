@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, memo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -133,13 +133,13 @@ function SlotReel({
   );
 }
 
-export function SlotsGame({
+export const SlotsGame = memo(({
   onPlaceBet,
   isPlaying,
   currentBalance,
   lastOutcome,
   lastWon,
-}: SlotsGameProps) {
+}: SlotsGameProps) => {
   const [betAmount, setBetAmount] = useState('0.001');
   const [particleTrigger, setParticleTrigger] = useState(0);
   const [showResult, setShowResult] = useState(false);
@@ -412,4 +412,6 @@ export function SlotsGame({
       </Card>
     </div>
   );
-}
+});
+
+SlotsGame.displayName = 'SlotsGame';

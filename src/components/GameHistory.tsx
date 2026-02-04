@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo, memo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -14,7 +14,7 @@ interface GameHistoryProps {
   onVerify: (sessionId: string) => void;
 }
 
-export function GameHistory({ sessions, onVerify }: GameHistoryProps) {
+export const GameHistory = memo(({ sessions, onVerify }: GameHistoryProps) => {
   const [filter, setFilter] = useState<'all' | 'wins' | 'losses'>('all');
   const [searchTerm, setSearchTerm] = useState('');
 
@@ -28,6 +28,20 @@ export function GameHistory({ sessions, onVerify }: GameHistoryProps) {
     if (!amount) return '0.00000000';
     return parseFloat(amount).toFixed(8);
   };
+
+  // Filter sessions - memoized to prevent expensive filtering on every re-render
+  const filteredSessions = useMemo(() => {
+    return sessions.filter(session => {
+      const isWin = session.status === GameSessionStatus.WON;
+      const matchesFilter = filter === 'all' || (filter === 'wins' ? isWin : !isWin);
+      const matchesSearch = searchTerm === '' ||
+        session.outcome?.toString().includes(searchTerm) ||
+        session.bet_amount.includes(searchTerm) ||
+        session.nonce.toString().includes(searchTerm);
+
+      return matchesFilter && matchesSearch;
+    });
+  }, [sessions, filter, searchTerm]);
 
   const exportToCSV = () => {
     const headers = ['Timestamp', 'Bet Amount', 'Outcome', 'Target', 'Win Amount', 'Status', 'Nonce'];
@@ -57,18 +71,6 @@ export function GameHistory({ sessions, onVerify }: GameHistoryProps) {
     a.click();
     URL.revokeObjectURL(url);
   };
-
-  // Filter sessions
-  const filteredSessions = sessions.filter(session => {
-    const isWin = session.status === GameSessionStatus.WON;
-    const matchesFilter = filter === 'all' || (filter === 'wins' ? isWin : !isWin);
-    const matchesSearch = searchTerm === '' ||
-      session.outcome?.toString().includes(searchTerm) ||
-      session.bet_amount.includes(searchTerm) ||
-      session.nonce.toString().includes(searchTerm);
-
-    return matchesFilter && matchesSearch;
-  });
 
   return (
     <Card className="relative p-6 overflow-hidden backdrop-blur-sm bg-card/95 border-2">
@@ -268,4 +270,6 @@ export function GameHistory({ sessions, onVerify }: GameHistoryProps) {
       )}
     </Card>
   );
-}
+});
+
+GameHistory.displayName = 'GameHistory';
