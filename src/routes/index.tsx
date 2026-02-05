@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { createFileRoute } from "@tanstack/react-router";
 import { toast } from 'sonner';
@@ -80,7 +80,7 @@ function App() {
 		previousSessionCountRef.current = gameSessions.length;
 	}, [gameSessions, selectedCurrency]);
 
-	const handlePlaceBet = async (betAmount: string, target: number) => {
+	const handlePlaceBet = useCallback(async (betAmount: string, target: number) => {
 		if (!currentUser) {
 			toast.error('Wallet not connected', { description: 'Please connect your wallet first' });
 			return;
@@ -118,9 +118,9 @@ function App() {
 			const errorMessage = error instanceof Error ? error.message : 'Failed to place bet. Please try again.';
 			toast.error('Bet failed', { description: errorMessage });
 		}
-	};
+	}, [currentUser, currentWallet?.available_balance, selectedCurrency, placeBetMutation]);
 
-	const handleDeposit = async (amount: string) => {
+	const handleDeposit = useCallback(async (amount: string) => {
 		if (!currentUser) return;
 
 		try {
@@ -137,18 +137,18 @@ function App() {
 			console.error('Failed to deposit:', error);
 			toast.error('Deposit failed', { description: 'Please try again.' });
 		}
-	};
+	}, [currentUser, selectedCurrency, depositMutation]);
 
-	const handleStartAutoBet = (config: AutoBetConfig) => {
+	const handleStartAutoBet = useCallback((config: AutoBetConfig) => {
 		setAutoBetConfig(config);
 		setIsAutoBetting(true);
 		setAutoBetCount(0);
 		toast.info('Auto-bet started', {
 			description: `Running ${config.numberOfBets} bets`
 		});
-	};
+	}, []);
 
-	const handleStopAutoBet = () => {
+	const handleStopAutoBet = useCallback(() => {
 		setIsAutoBetting(false);
 		setAutoBetConfig(null);
 		if (autoBetTimeoutRef.current) {
@@ -157,7 +157,7 @@ function App() {
 		toast.info('Auto-bet stopped', {
 			description: `Completed ${autoBetCount} bets`
 		});
-	};
+	}, [autoBetCount]);
 
 	// Auto-bet logic
 	useEffect(() => {
@@ -226,12 +226,13 @@ function App() {
 		};
 	}, [isAutoBetting, autoBetConfig, autoBetCount, gameSessions, placeBetMutation.isPending]);
 
-	const handleVerifySession = (sessionId: string) => {
+	const handleVerifySession = useCallback((sessionId: string) => {
 		setSelectedSessionId(sessionId);
 		setActiveTab('verify');
-	};
+	}, []);
 
-	const lastSession = gameSessions[0];
+	const lastSession = useMemo(() => gameSessions[0], [gameSessions]);
+	const currentBalanceNum = useMemo(() => parseFloat(currentWallet?.available_balance || '0'), [currentWallet?.available_balance]);
 
 	return (
 		<div className="min-h-screen bg-background relative">
@@ -419,7 +420,7 @@ function App() {
 								<DiceGame
 									onPlaceBet={handlePlaceBet}
 									isPlaying={placeBetMutation.isPending || isAutoBetting}
-									currentBalance={parseFloat(currentWallet?.available_balance || '0')}
+									currentBalance={currentBalanceNum}
 									lastOutcome={lastSession?.outcome}
 									lastWon={lastSession?.status === 2}
 								/>
@@ -429,7 +430,7 @@ function App() {
 								<SlotsGame
 									onPlaceBet={handlePlaceBet}
 									isPlaying={placeBetMutation.isPending || isAutoBetting}
-									currentBalance={parseFloat(currentWallet?.available_balance || '0')}
+									currentBalance={currentBalanceNum}
 									lastOutcome={lastSession?.outcome}
 									lastWon={lastSession?.status === 2}
 								/>
@@ -439,7 +440,7 @@ function App() {
 								<BalloonGame
 									onPlaceBet={handlePlaceBet}
 									isPlaying={placeBetMutation.isPending || isAutoBetting}
-									currentBalance={parseFloat(currentWallet?.available_balance || '0')}
+									currentBalance={currentBalanceNum}
 									lastOutcome={lastSession?.outcome}
 									lastWon={lastSession?.status === 2}
 								/>
@@ -449,7 +450,7 @@ function App() {
 								<PlinkoGame
 									onPlaceBet={handlePlaceBet}
 									isPlaying={placeBetMutation.isPending || isAutoBetting}
-									currentBalance={parseFloat(currentWallet?.available_balance || '0')}
+									currentBalance={currentBalanceNum}
 									lastOutcome={lastSession?.outcome}
 									lastWon={lastSession?.status === 2}
 								/>
@@ -459,7 +460,7 @@ function App() {
 								<RouletteGame
 									onPlaceBet={handlePlaceBet}
 									isPlaying={placeBetMutation.isPending || isAutoBetting}
-									currentBalance={parseFloat(currentWallet?.available_balance || '0')}
+									currentBalance={currentBalanceNum}
 									lastOutcome={lastSession?.outcome}
 									lastWon={lastSession?.status === 2}
 								/>
@@ -470,7 +471,7 @@ function App() {
 									<DiceGame
 										onPlaceBet={handlePlaceBet}
 										isPlaying={placeBetMutation.isPending || isAutoBetting}
-										currentBalance={parseFloat(currentWallet?.available_balance || '0')}
+										currentBalance={currentBalanceNum}
 										lastOutcome={lastSession?.outcome}
 										lastWon={lastSession?.status === 2}
 									/>
@@ -478,7 +479,7 @@ function App() {
 										onStart={handleStartAutoBet}
 										onStop={handleStopAutoBet}
 										isRunning={isAutoBetting}
-										currentBalance={parseFloat(currentWallet?.available_balance || '0')}
+										currentBalance={currentBalanceNum}
 										currentBetCount={autoBetCount}
 										totalBets={autoBetConfig?.numberOfBets || 0}
 									/>

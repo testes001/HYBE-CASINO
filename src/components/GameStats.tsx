@@ -1,3 +1,4 @@
+import { useMemo, memo } from 'react';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { TrendingUp, TrendingDown, Target, Trophy, BarChart3 } from 'lucide-react';
@@ -9,41 +10,57 @@ interface GameStatsProps {
   currency: string;
 }
 
-export function GameStats({ sessions, currency }: GameStatsProps) {
-  // Calculate statistics
-  const totalBets = sessions.length;
-  const wins = sessions.filter(s => s.status === GameSessionStatus.WON).length;
-  const losses = sessions.filter(s => s.status === GameSessionStatus.LOST).length;
-  const winRate = totalBets > 0 ? (wins / totalBets) * 100 : 0;
+export const GameStats = memo(function GameStats({ sessions, currency }: GameStatsProps) {
+  // Calculate statistics in a single pass for better performance O(n)
+  const { totalBets, wins, losses, totalWagered, totalWon, biggestWin } = useMemo(() => {
+    return sessions.reduce((acc, s) => {
+      const bet = parseFloat(s.bet_amount || '0');
+      const win = parseFloat(s.win_amount || '0');
+      const isWin = s.status === GameSessionStatus.WON;
 
-  // Calculate profit/loss
-  const totalWagered = sessions.reduce((sum, s) => sum + parseFloat(s.bet_amount || '0'), 0);
-  const totalWon = sessions.reduce((sum, s) => sum + parseFloat(s.win_amount || '0'), 0);
+      acc.totalBets++;
+      if (isWin) acc.wins++;
+      else acc.losses++;
+      acc.totalWagered += bet;
+      acc.totalWon += win;
+      if (win > acc.biggestWin) acc.biggestWin = win;
+
+      return acc;
+    }, {
+      totalBets: 0,
+      wins: 0,
+      losses: 0,
+      totalWagered: 0,
+      totalWon: 0,
+      biggestWin: 0
+    });
+  }, [sessions]);
+
+  const winRate = totalBets > 0 ? (wins / totalBets) * 100 : 0;
   const profitLoss = totalWon - totalWagered;
   const isProfitable = profitLoss > 0;
 
-  // Biggest win
-  const biggestWin = sessions.length > 0
-    ? Math.max(...sessions.map(s => parseFloat(s.win_amount || '0')))
-    : 0;
+  // Current streak - Separate loop as it can break early
+  const { currentStreak, streakType } = useMemo(() => {
+    let streak = 0;
+    let type: 'win' | 'loss' | null = null;
 
-  // Current streak
-  let currentStreak = 0;
-  let streakType: 'win' | 'loss' | null = null;
-  for (let i = 0; i < sessions.length; i++) {
-    const isWin = sessions[i].status === GameSessionStatus.WON;
-    if (i === 0) {
-      currentStreak = 1;
-      streakType = isWin ? 'win' : 'loss';
-    } else {
-      const prevIsWin = sessions[i - 1].status === GameSessionStatus.WON;
-      if (isWin === prevIsWin) {
-        currentStreak++;
-      } else {
-        break;
+    if (sessions.length > 0) {
+      type = sessions[0].status === GameSessionStatus.WON ? 'win' : 'loss';
+      for (const session of sessions) {
+        const isWin = session.status === GameSessionStatus.WON;
+        const currentType = isWin ? 'win' : 'loss';
+
+        if (currentType === type) {
+          streak++;
+        } else {
+          break;
+        }
       }
     }
-  }
+
+    return { currentStreak: streak, streakType: type };
+  }, [sessions]);
 
   return (
     <Card className="p-6">
@@ -131,4 +148,4 @@ export function GameStats({ sessions, currency }: GameStatsProps) {
       </div>
     </Card>
   );
-}
+});

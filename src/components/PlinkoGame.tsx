@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, memo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -174,7 +174,7 @@ function PlinkoBoard({
   );
 }
 
-export function PlinkoGame({
+export const PlinkoGame = memo(function PlinkoGame({
   onPlaceBet,
   isPlaying,
   currentBalance,
@@ -416,4 +416,4 @@ export function PlinkoGame({
       </Card>
     </div>
   );
-}
+});

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo, memo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -14,7 +14,7 @@ interface GameHistoryProps {
   onVerify: (sessionId: string) => void;
 }
 
-export function GameHistory({ sessions, onVerify }: GameHistoryProps) {
+export const GameHistory = memo(function GameHistory({ sessions, onVerify }: GameHistoryProps) {
   const [filter, setFilter] = useState<'all' | 'wins' | 'losses'>('all');
   const [searchTerm, setSearchTerm] = useState('');
 
@@ -58,17 +58,19 @@ export function GameHistory({ sessions, onVerify }: GameHistoryProps) {
     URL.revokeObjectURL(url);
   };
 
-  // Filter sessions
-  const filteredSessions = sessions.filter(session => {
-    const isWin = session.status === GameSessionStatus.WON;
-    const matchesFilter = filter === 'all' || (filter === 'wins' ? isWin : !isWin);
-    const matchesSearch = searchTerm === '' ||
-      session.outcome?.toString().includes(searchTerm) ||
-      session.bet_amount.includes(searchTerm) ||
-      session.nonce.toString().includes(searchTerm);
+  // Filter sessions - memoized to avoid re-filtering on every render
+  const filteredSessions = useMemo(() => {
+    return sessions.filter(session => {
+      const isWin = session.status === GameSessionStatus.WON;
+      const matchesFilter = filter === 'all' || (filter === 'wins' ? isWin : !isWin);
+      const matchesSearch = searchTerm === '' ||
+        session.outcome?.toString().includes(searchTerm) ||
+        session.bet_amount.includes(searchTerm) ||
+        session.nonce.toString().includes(searchTerm);
 
-    return matchesFilter && matchesSearch;
-  });
+      return matchesFilter && matchesSearch;
+    });
+  }, [sessions, filter, searchTerm]);
 
   return (
     <Card className="relative p-6 overflow-hidden backdrop-blur-sm bg-card/95 border-2">
@@ -268,4 +270,4 @@ export function GameHistory({ sessions, onVerify }: GameHistoryProps) {
       )}
     </Card>
   );
-}
+});
