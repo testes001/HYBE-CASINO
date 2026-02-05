@@ -88,9 +88,9 @@ export function useGameSessions(userId: string | null, limit: number = 50) {
       return sessions.sort((a, b) => parseInt(b.create_time) - parseInt(a.create_time));
     },
     enabled: !!userId,
-    refetchInterval: 500, // Refetch every 500ms for real-time updates
+    refetchInterval: 5000, // Refetch every 5s to reduce network and re-render overhead
     refetchOnWindowFocus: true,
-    staleTime: 0, // Always consider data stale for immediate updates
+    staleTime: 2000, // Consider data fresh for 2s
   });
 }
 

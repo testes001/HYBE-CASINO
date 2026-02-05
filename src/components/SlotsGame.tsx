@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, memo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -133,7 +133,7 @@ function SlotReel({
   );
 }
 
-export function SlotsGame({
+export const SlotsGame = memo(function SlotsGame({
   onPlaceBet,
   isPlaying,
   currentBalance,
@@ -412,4 +412,4 @@ export function SlotsGame({
       </Card>
     </div>
   );
-}
+});

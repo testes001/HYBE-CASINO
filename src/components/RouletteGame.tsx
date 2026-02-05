@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, memo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -146,7 +146,7 @@ function RouletteWheel({
 
 type BetType = 'red' | 'black' | 'green' | 'even' | 'odd' | 'low' | 'high';
 
-export function RouletteGame({
+export const RouletteGame = memo(function RouletteGame({
   onPlaceBet,
   isPlaying,
   currentBalance,
@@ -441,4 +441,4 @@ export function RouletteGame({
       </Card>
     </div>
   );
-}
+});
